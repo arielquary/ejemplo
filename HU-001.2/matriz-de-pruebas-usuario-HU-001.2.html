@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧪 Matriz de Pruebas HU-001.2 - Manejo de Errores de Login</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #d66d75 0%, #e29587 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .content {
+            padding: 30px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 5px solid #d66d75;
+        }
+        .stat-card.passed { border-left-color: #28a745; }
+        .stat-card.failed { border-left-color: #dc3545; }
+        .stat-card.pending { border-left-color: #6c757d; }
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+        }
+        .stat-number.total { color: #d66d75; }
+        .stat-number.passed { color: #28a745; }
+        .stat-number.failed { color: #dc3545; }
+        .stat-number.pending { color: #6c757d; }
+
+        .section {
+            margin-bottom: 40px;
+        }
+        .section-title {
+            background: #d66d75;
+            color: white;
+            padding: 15px 20px;
+            margin: 0 0 20px 0;
+            border-radius: 8px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        .test-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .test-table th {
+            background: #f8f9fa;
+            padding: 15px 10px;
+            text-align: left;
+            border: 1px solid #dee2e6;
+            font-weight: 600;
+            color: #495057;
+        }
+        .test-table td {
+            padding: 12px 10px;
+            border: 1px solid #dee2e6;
+            vertical-align: top;
+        }
+        .test-table tr.row-pass { background: #d4edda; }
+        .test-table tr.row-fail { background: #f8d7da; }
+        .test-table tr:not(.row-pass):not(.row-fail):nth-child(even) {
+            background: #f8f9fa;
+        }
+        .test-table tr:hover {
+            background: #e3f2fd;
+            transition: background 0.3s ease;
+        }
+        .status-cell {
+            text-align: center;
+            width: 80px;
+            white-space: nowrap;
+        }
+        .status-cell label {
+            cursor: pointer;
+            display: inline-block;
+            margin: 0 4px;
+            font-size: 1.5em;
+        }
+        .status-cell input[type="radio"] {
+            display: none;
+        }
+        .status-cell input[type="radio"]:checked + span {
+            transform: scale(1.3);
+            opacity: 1;
+        }
+        .status-cell span {
+            display: inline-block;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+            opacity: 0.5;
+        }
+        .test-id {
+            font-weight: bold;
+            color: #d66d75;
+            min-width: 80px;
+        }
+        .priority-alta { color: #dc3545; font-weight: bold; }
+        .priority-media { color: #fd7e14; font-weight: bold; }
+        .priority-baja { color: #28a745; font-weight: bold; }
+        
+        .status-pasado { color: #28a745; font-weight: bold; }
+        .status-fallido { color: #dc3545; font-weight: bold; }
+        .status-pendiente { color: #6c757d; }
+
+        .save-section {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        .save-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+            transition: all 0.3s ease;
+        }
+        .save-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(40, 167, 69, 0.6);
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+            display: flex;
+        }
+        .progress-fill-pass {
+            background: #28a745;
+            transition: width 0.3s ease;
+        }
+        .progress-fill-fail {
+            background: #dc3545;
+            transition: width 0.3s ease;
+        }
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1001;
+        }
+        .toast.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧪 MATRIZ DE PRUEBAS HU-001.2</h1>
+            <p>Manejo de Errores en el Login - Versión Interactiva v1.0</p>
+        </div>
+        
+        <div class="content">
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number total" id="total-tests">0</div>
+                    <div>Total Pruebas</div>
+                </div>
+                <div class="stat-card passed">
+                    <div class="stat-number passed" id="passed-tests">0</div>
+                    <div>✅ Pasadas</div>
+                </div>
+                <div class="stat-card failed">
+                    <div class="stat-number failed" id="failed-tests">0</div>
+                    <div>❌ Fallidas</div>
+                </div>
+                <div class="stat-card pending">
+                    <div class="stat-number pending" id="pending-tests">0</div>
+                    <div>⏳ Pendientes</div>
+                </div>
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress-fill-pass" id="progress-pass" style="width: 0%"></div>
+                <div class="progress-fill-fail" id="progress-fail" style="width: 0%"></div>
+            </div>
+
+            <!-- SECCIÓN 1: MANEJO DE ERRORES -->
+            <div class="section">
+                <h2 class="section-title">🚨 SECCIÓN 1: CASOS DE ERROR DE AUTENTICACIÓN</h2>
+                <table class="test-table">
+                    <thead>
+                        <tr>
+                            <th>Resultado</th>
+                            <th>ID</th>
+                            <th>Escenario de Prueba</th>
+                            <th>Pasos a Ejecutar</th>
+                            <th>Resultado Esperado</th>
+                            <th>Prioridad</th>
+                            <th>Estado Actual</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr data-testid="ERR-01">
+                            <td class="status-cell">
+                                <label><input type="radio" name="status-ERR-01" value="pass" onchange="updateProgress()"><span>✅</span></label>
+                                <label><input type="radio" name="status-ERR-01" value="fail" onchange="updateProgress()"><span>❌</span></label>
+                            </td>
+                            <td class="test-id">ERR-01</td>
+                            <td>Falla de autenticación con credenciales incorrectas</td>
+                            <td>1. Abrir la aplicación y navegar a la pantalla de Login.<br>2. Ingresar un email válido (ej. `test@example.com`).<br>3. Ingresar una contraseña **incorrecta**.<br>4. Presionar "Ingresar".</td>
+                            <td>Se muestra un `Snackbar` rojo con el mensaje "Credenciales inválidas.". El usuario permanece en la pantalla de Login.</td>
+                            <td class="priority-alta">Alta</td>
+                            <td class="status-pendiente">Pendiente</td>
+                        </tr>
+                        <tr data-testid="ERR-02">
+                            <td class="status-cell">
+                                <label><input type="radio" name="status-ERR-02" value="pass" onchange="updateProgress()"><span>✅</span></label>
+                                <label><input type="radio" name="status-ERR-02" value="fail" onchange="updateProgress()"><span>❌</span></label>
+                            </td>
+                            <td class="test-id">ERR-02</td>
+                            <td>Falla de autenticación por problema de red</td>
+                            <td>1. Desactivar WiFi y datos móviles en el dispositivo/emulador.<br>2. Abrir la aplicación y navegar a la pantalla de Login.<br>3. Ingresar cualquier credencial.<br>4. Presionar "Ingresar".</td>
+                            <td>Se muestra un `Snackbar` rojo con el mensaje "Error de red. Por favor, verifica tu conexión.". El usuario permanece en la pantalla de Login.</td>
+                            <td class="priority-alta">Alta</td>
+                            <td class="status-pendiente">Pendiente</td>
+                        </tr>
+                        <tr data-testid="ERR-03">
+                            <td class="status-cell">
+                                <label><input type="radio" name="status-ERR-03" value="pass" onchange="updateProgress()"><span>✅</span></label>
+                                <label><input type="radio" name="status-ERR-03" value="fail" onchange="updateProgress()"><span>❌</span></label>
+                            </td>
+                            <td class="test-id">ERR-03</td>
+                            <td>Limpieza automática del mensaje de error</td>
+                            <td>1. Provocar un error (como en ERR-01 o ERR-02).<br>2. Con el `Snackbar` de error visible, empezar a escribir en el campo de email o contraseña.</td>
+                            <td>El `Snackbar` de error se cierra inmediatamente al empezar a escribir.</td>
+                            <td class="priority-media">Media</td>
+                            <td class="status-pendiente">Pendiente</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+        </div>
+    </div>
+    <div class="save-section">
+        <button class="save-btn" onclick="saveState()">💾 Guardar Estado de Pruebas</button>
+    </div>
+    <div id="toast" class="toast">¡Estado guardado con éxito!</div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateProgress();
+        });
+
+        function updateProgress() {
+            const rows = document.querySelectorAll('.test-table tbody tr');
+            const totalTests = rows.length;
+            let passedTests = 0;
+            let failedTests = 0;
+
+            rows.forEach(row => {
+                const testId = row.dataset.testid;
+                const passedRadio = document.querySelector(`input[name="status-${testId}"][value="pass"]`);
+                const failedRadio = document.querySelector(`input[name="status-${testId}"][value="fail"]`);
+                const statusCell = row.querySelector('.status-pendiente, .status-pasado, .status-fallido');
+
+                row.classList.remove('row-pass', 'row-fail');
+                if (passedRadio && passedRadio.checked) {
+                    passedTests++;
+                    row.classList.add('row-pass');
+                    statusCell.textContent = 'Pasado';
+                    statusCell.className = 'status-pasado';
+                } else if (failedRadio && failedRadio.checked) {
+                    failedTests++;
+                    row.classList.add('row-fail');
+                    statusCell.textContent = 'Fallido';
+                    statusCell.className = 'status-fallido';
+                } else {
+                    statusCell.textContent = 'Pendiente';
+                    statusCell.className = 'status-pendiente';
+                }
+            });
+
+            const pendingTests = totalTests - passedTests - failedTests;
+
+            document.getElementById('total-tests').textContent = totalTests;
+            document.getElementById('passed-tests').textContent = passedTests;
+            document.getElementById('failed-tests').textContent = failedTests;
+            document.getElementById('pending-tests').textContent = pendingTests;
+
+            const passPercentage = totalTests > 0 ? (passedTests / totalTests) * 100 : 0;
+            const failPercentage = totalTests > 0 ? (failedTests / totalTests) * 100 : 0;
+
+            document.getElementById('progress-pass').style.width = `${passPercentage}%`;
+            document.getElementById('progress-fail').style.width = `${failPercentage}%`;
+        }
+
+        function saveState() {
+            const state = {};
+            const rows = document.querySelectorAll('.test-table tbody tr');
+            rows.forEach(row => {
+                const testId = row.dataset.testid;
+                const passedRadio = document.querySelector(`input[name="status-${testId}"][value="pass"]`);
+                if (passedRadio && passedRadio.checked) {
+                    state[testId] = 'pass';
+                }
+                const failedRadio = document.querySelector(`input[name="status-${testId}"][value="fail"]`);
+                if (failedRadio && failedRadio.checked) {
+                    state[testId] = 'fail';
+                }
+            });
+            localStorage.setItem('testMatrixState_HU-001.2', JSON.stringify(state));
+            
+            const toast = document.getElementById('toast');
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function loadState() {
+            const state = JSON.parse(localStorage.getItem('testMatrixState_HU-001.2'));
+            if (state) {
+                for (const testId in state) {
+                    const radio = document.querySelector(`input[name="status-${testId}"][value="${state[testId]}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html> 
